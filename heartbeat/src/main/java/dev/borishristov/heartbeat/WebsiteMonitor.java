@@ -159,7 +159,7 @@ public class WebsiteMonitor {
 
         try {
             if (worker != null) {
-                worker.join(5000); // Wait up to 5 seconds for the monitoring thread to terminate
+                worker.join(Duration.ofSeconds(5).toMillis()); // Wait up to 5 seconds for the monitoring thread to terminate
             }
 
             if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
