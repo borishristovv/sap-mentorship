@@ -14,8 +14,8 @@ spec:
     spec:
       containers:
         - name: heartbeat
-          image: heartbeat:local
-          imagePullPolicy: Never
+          image: ghcr.io/borishristovv/heartbeat:latest
+          imagePullPolicy: Always
           args:
             - "--heartbeat.monitor.enabled=true"
           env:
