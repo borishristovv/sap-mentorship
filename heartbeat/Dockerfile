@@ -1,5 +1,5 @@
 # Stage 1: Build Heartbeat
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
 
 WORKDIR /app
 
