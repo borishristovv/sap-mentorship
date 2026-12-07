@@ -31,32 +31,68 @@ jobs:
         run: mvn -B clean test
 
 
+
   build:
-    name: Build Heartbeat Docker Image
+    name: Build Heartbeat Multi-Platform Image
     needs: test
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Build Docker image
-        run: docker build -t heartbeat:ci ./heartbeat
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
 
-      - name: Save Docker image
-        run: docker save heartbeat:ci -o heartbeat-image.tar
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
 
-      - name: Upload Docker image artifact
+      - name: Build multi-platform image for pull request
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: ./heartbeat
+          platforms: linux/amd64,linux/arm64
+          push: false
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build multi-platform image for main
+        if: github.event_name == 'push'
+        id: build-image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./heartbeat
+          platforms: linux/amd64,linux/arm64
+          outputs: type=image,name=ghcr.io/borishristovv/heartbeat,push-by-digest=true,name-canonical=true,push=true
+
+      - name: Save image digest
+        if: github.event_name == 'push'
+        env:
+          IMAGE_DIGEST: ${{ steps.build-image.outputs.digest }}
+        run: echo "$IMAGE_DIGEST" > image-digest.txt
+
+      - name: Upload image digest artifact
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: heartbeat-image
-          path: heartbeat-image.tar
-          compression-level: 0
+          name: heartbeat-digest
+          path: image-digest.txt
           retention-days: 1
 
 
   publish:
-    name: Publish Heartbeat Image
+    name: Publish Heartbeat Multi-Platform Image
     needs: build
     runs-on: ubuntu-latest
 
@@ -67,28 +103,34 @@ jobs:
       packages: write
 
     steps:
-      - name: Download Docker image artifact
+      - name: Download image digest
         uses: actions/download-artifact@v4
         with:
-          name: heartbeat-image
+          name: heartbeat-digest
 
-      - name: Load Docker image
-        run: docker load -i heartbeat-image.tar
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
 
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tag and push Docker image
+      - name: Tag and publish multi-platform image
         run: |
           IMAGE=ghcr.io/borishristovv/heartbeat
+          DIGEST=$(cat image-digest.txt)
 
-          docker tag heartbeat:ci $IMAGE:latest
-          docker tag heartbeat:ci $IMAGE:$GITHUB_SHA
+          docker buildx imagetools create \
+            -t $IMAGE:latest \
+            -t $IMAGE:$GITHUB_SHA \
+            $IMAGE@$DIGEST
 
-          docker push $IMAGE:latest
-          docker push $IMAGE:$GITHUB_SHA
+      - name: Verify published image
+        run: |
+          docker buildx imagetools inspect \
+            ghcr.io/borishristovv/heartbeat:$GITHUB_SHA
+  
 
