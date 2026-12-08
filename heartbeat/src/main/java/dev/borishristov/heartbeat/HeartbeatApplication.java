@@ -31,6 +31,7 @@ public class HeartbeatApplication {
     @Bean
     CommandLineRunner runChecker(WebsiteChecker checker,
                                  MonitorRepository repository,
+                                 StatisticsService statisticsService,
                                  PrintStream out,
                                  @Value("${heartbeat.monitor.enabled:false}") boolean monitoringEnabled) {
 
@@ -45,6 +46,8 @@ public class HeartbeatApplication {
                 removeMonitor(args[1], repository, out);
             } else if (args.length == 2 && args[0].equals("add")) {
                 addMonitor(args[1], repository, out);
+            } else if (args.length == 2 && args[0].equals("stats")) {
+                showStatistics(args[1], repository, statisticsService, out);
             } else if (args.length == 1) {
                 checkWebsite(args[0], checker, out);
             } else {
@@ -52,6 +55,41 @@ public class HeartbeatApplication {
             }
         };
     }
+
+    private void showStatistics(
+            String monitorId,
+            MonitorRepository repository,
+            StatisticsService statisticsService,
+            PrintStream out
+    ) {
+        Monitor monitor = repository.findById(monitorId).orElse(null);
+
+        if (monitor == null) {
+            out.println("Monitor not found: " + monitorId);
+            return;
+        }
+
+        StatisticsService.Statistics stats =
+                statisticsService.getStatistics(monitorId);
+
+        if (stats.totalChecks() == 0) {
+            out.println("No historical checks for " + monitor.getUrl());
+            return;
+        }
+
+        out.println("Website: " + monitor.getUrl());
+        out.println("Total checks: " + stats.totalChecks());
+        out.println("Failed checks: " + stats.failedChecks());
+        out.println("Degraded checks: " + stats.degradedChecks());
+
+        out.printf(java.util.Locale.US,
+                "Uptime: %.2f%%%n", stats.uptimePercentage());
+
+        out.printf(java.util.Locale.US,
+                "Average response time: %.2f ms%n",
+                stats.averageResponseTimeMs());
+    }
+
 
     private void listMonitors(MonitorRepository repository, PrintStream out) {
         List<Monitor> monitors = repository.findAll();
@@ -127,5 +165,6 @@ public class HeartbeatApplication {
         out.println("  heartbeat add <url>");
         out.println("  heartbeat list");
         out.println("  heartbeat remove <id>");
+        out.println("  heartbeat stats <monitor-id>");
     }
 }

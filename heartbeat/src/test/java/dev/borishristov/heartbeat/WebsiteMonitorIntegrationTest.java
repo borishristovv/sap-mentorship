@@ -22,6 +22,9 @@ class WebsiteMonitorIntegrationTest {
     @MockitoBean
     private MonitorRepository repository;
 
+    @MockitoBean
+    private CheckHistoryRepository historyRepository;
+
     @Test
     void shouldAutomaticallyCheckWebsiteMultipleTimes() {
 

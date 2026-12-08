@@ -13,6 +13,7 @@ import java.util.concurrent.*;
 import java.io.PrintStream;
 import java.time.Duration;
 import java.util.List;
+import java.time.Instant;
 
 /**
  * Periodically monitors websites using a dedicated scheduling thread.
@@ -31,6 +32,7 @@ public class WebsiteMonitor {
     private final PrintStream out;
     private final Duration interval;
     private final Duration initialDelay;
+    private final CheckHistoryRepository historyRepository;
 
     private volatile boolean running = false; // Ensures changes to running are visible across threads
     private Thread worker;
@@ -39,6 +41,7 @@ public class WebsiteMonitor {
     public WebsiteMonitor(
             WebsiteChecker checker,
             MonitorRepository repository,
+            CheckHistoryRepository historyRepository,
             PrintStream out,
             @Value("${heartbeat.monitor.interval}") Duration interval,
             @Value("${heartbeat.monitor.initial-delay:0s}") Duration initialDelay
@@ -48,6 +51,7 @@ public class WebsiteMonitor {
         this.out = out;
         this.interval = interval;
         this.initialDelay = initialDelay;
+        this.historyRepository = historyRepository;
     }
 
     /**
@@ -91,29 +95,50 @@ public class WebsiteMonitor {
         }
     }
 
+    private record PendingCheck(
+            String monitorId,
+            Future<CheckResult> future
+    ) {}
+
 
     /**
-     * Retrieves monitored websites from MongoDB and submits HTTP checks
-     * to the executor for parallel execution.
-     * Waits for the results and prints them to the console.
+     * Retrieves monitored websites from MongoDB and checks them concurrently.
+     * Saves each completed check to MongoDB and prints its result.
      */
     public void checkWebsites() {
-        List<Future<CheckResult>> futures = new ArrayList<>();
+        List<PendingCheck> pendingChecks = new ArrayList<>();
 
         for (Monitor monitor : repository.findAll()) {
             if (Thread.currentThread().isInterrupted()) {
                 break;
             }
 
-            futures.add(executor.submit(
+            Future<CheckResult> future = executor.submit(
                     () -> checker.check(monitor.getUrl())
-            ));
+            );
+
+            pendingChecks.add(new PendingCheck(monitor.getId(), future));
         }
 
-        for (Future<CheckResult> future : futures) {
+        for (PendingCheck pending : pendingChecks) {
             try {
-                CheckResult result = future.get();
+                CheckResult result = pending.future().get();
 
+                // Save the historical check result to MongoDB
+                CheckHistory history = new CheckHistory(
+                        pending.monitorId(),
+                        result,
+                        Instant.now()
+                );
+
+                try {
+                    historyRepository.save(history);
+                } catch (org.springframework.dao.DataAccessException e) {
+                    out.println("Failed to save check history for "
+                            + result.url() + ": " + e.getMessage());
+                }
+
+                // Print the check result
                 out.println("Website: " + result.url());
                 out.println("Status: " + result.status());
 
@@ -128,8 +153,8 @@ public class WebsiteMonitor {
                 out.println();
 
             } catch (InterruptedException e) {
-                for (Future<CheckResult> pending : futures) {
-                    pending.cancel(true);
+                for (PendingCheck check : pendingChecks) {
+                    check.future().cancel(true);
                 }
 
                 Thread.currentThread().interrupt();
@@ -140,6 +165,7 @@ public class WebsiteMonitor {
             }
         }
     }
+
 
 
     /**

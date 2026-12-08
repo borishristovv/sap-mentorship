@@ -1,4 +1,3 @@
-
 package dev.borishristov.heartbeat;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +15,7 @@ class WebsiteMonitorTest {
     @Test
     void shouldCheckAllConfiguredWebsites() {
         WebsiteChecker checker = mock(WebsiteChecker.class);
+        CheckHistoryRepository historyRepository = mock(CheckHistoryRepository.class);
 
         String url = "https://google.com";
 
@@ -35,6 +35,7 @@ class WebsiteMonitorTest {
             WebsiteMonitor monitor = new WebsiteMonitor(
                     checker,
                     repository,
+                    historyRepository,
                     out,
                     Duration.ofMillis(100),
                     Duration.ZERO
@@ -57,6 +58,7 @@ class WebsiteMonitorTest {
     @Test
     void shouldCheckWebsitesRepeatedlyUsingThread() {
         WebsiteChecker checker = mock(WebsiteChecker.class);
+        CheckHistoryRepository historyRepository = mock(CheckHistoryRepository.class);
         String url = "https://example.com";
 
         when(checker.check(url)).thenReturn(
@@ -75,6 +77,7 @@ class WebsiteMonitorTest {
             WebsiteMonitor monitor = new WebsiteMonitor(
                     checker,
                     repository,
+                    historyRepository,
                     out,
                     Duration.ofMillis(100),
                     Duration.ZERO
