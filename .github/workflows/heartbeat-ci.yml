@@ -11,6 +11,9 @@ jobs:
     name: Run Heartbeat Tests
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+
     defaults:
       run:
         working-directory: heartbeat
