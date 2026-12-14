@@ -1,4 +1,3 @@
-
 package dev.borishristov.heartbeat;
 
 import jakarta.annotation.PreDestroy;
@@ -8,7 +7,12 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import java.util.ArrayList;
-import java.util.concurrent.*;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.springframework.dao.DataAccessException;
 
 import java.io.PrintStream;
 import java.time.Duration;
@@ -133,7 +137,7 @@ public class WebsiteMonitor {
 
                 try {
                     historyRepository.save(history);
-                } catch (org.springframework.dao.DataAccessException e) {
+                } catch (DataAccessException e) {
                     out.println("Failed to save check history for "
                             + result.url() + ": " + e.getMessage());
                 }

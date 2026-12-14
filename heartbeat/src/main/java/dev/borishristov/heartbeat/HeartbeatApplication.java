@@ -6,6 +6,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.beans.factory.annotation.Value;
+import java.util.Locale;
 
 import java.io.PrintStream;
 import java.net.URI;
@@ -82,10 +83,10 @@ public class HeartbeatApplication {
         out.println("Failed checks: " + stats.failedChecks());
         out.println("Degraded checks: " + stats.degradedChecks());
 
-        out.printf(java.util.Locale.US,
+        out.printf(Locale.US,
                 "Uptime: %.2f%%%n", stats.uptimePercentage());
 
-        out.printf(java.util.Locale.US,
+        out.printf(Locale.US,
                 "Average response time: %.2f ms%n",
                 stats.averageResponseTimeMs());
     }
