@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import java.time.Instant;
 
 @SpringBootTest
 @Import(CheckHistoryIntegrationTest.MongoTestConfig.class)
@@ -43,11 +44,12 @@ class CheckHistoryIntegrationTest {
     void shouldSaveWebsiteCheckHistory() {
         String url = "https://example.com";
 
+        Instant expiry = Instant.parse("2027-06-01T00:00:00Z");
         Monitor monitor = monitorRepository.save(new Monitor(url));
 
         WebsiteChecker checker = mock(WebsiteChecker.class);
         when(checker.check(url)).thenReturn(
-                new CheckResult(url, 200, 150L, WebsiteStatus.UP, null)
+                new CheckResult(url, 200, 150L, WebsiteStatus.UP, null, expiry)
         );
 
         try (PrintStream out = new PrintStream(OutputStream.nullOutputStream())) {
@@ -79,6 +81,7 @@ class CheckHistoryIntegrationTest {
                 assertEquals(200, saved.getHttpStatus());
                 assertEquals(150L, saved.getResponseTimeMs());
                 assertNotNull(saved.getCheckedAt());
+                assertEquals(expiry, saved.getTlsExpiry());
 
             } finally {
                 websiteMonitor.stopMonitoring();

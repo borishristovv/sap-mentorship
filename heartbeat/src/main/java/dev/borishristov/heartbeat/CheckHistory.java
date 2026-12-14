@@ -18,6 +18,7 @@ public class CheckHistory {
     private Integer httpStatus;
     private Long responseTimeMs;
     private String error;
+    private Instant tlsExpiry;
 
     protected CheckHistory() {
     }
@@ -34,6 +35,7 @@ public class CheckHistory {
         this.httpStatus = result.httpStatus();
         this.responseTimeMs = result.responseTimeMs();
         this.error = result.error();
+        this.tlsExpiry = result.tlsExpiry();
     }
 
     public String getId() {
@@ -66,5 +68,9 @@ public class CheckHistory {
 
     public String getError() {
         return error;
+    }
+
+    public Instant getTlsExpiry() {
+        return tlsExpiry;
     }
 }

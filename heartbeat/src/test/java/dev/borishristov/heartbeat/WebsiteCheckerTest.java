@@ -31,7 +31,10 @@ class WebsiteCheckerTest {
 
         server.start();
 
-        try (WebsiteChecker checker = new WebsiteChecker(Duration.ofSeconds(10))) {
+        try (WebsiteChecker checker = new WebsiteChecker(
+                Duration.ofSeconds(10),
+                new TlsCertificateChecker()
+        )) {
             String url = "http://127.0.0.1:" + server.getAddress().getPort();
 
             CheckResult result = checker.check(url);
@@ -42,6 +45,7 @@ class WebsiteCheckerTest {
             assertTrue(result.responseTimeMs() >= 0);
             assertNotEquals(WebsiteStatus.DOWN, result.status());
             assertNull(result.error());
+            assertNull(result.tlsExpiry());
 
         } finally {
             server.stop(0);
@@ -64,7 +68,10 @@ class WebsiteCheckerTest {
 
         server.start();
 
-        try (WebsiteChecker checker = new WebsiteChecker(Duration.ofSeconds(10))) {
+        try (WebsiteChecker checker = new WebsiteChecker(
+                Duration.ofSeconds(10),
+                new TlsCertificateChecker()
+        )) {
             String url = "http://127.0.0.1:" + server.getAddress().getPort();
 
             CheckResult result = checker.check(url);
@@ -91,7 +98,10 @@ class WebsiteCheckerTest {
                 new InetSocketAddress("127.0.0.1", 0), 10
         );
 
-        try (WebsiteChecker checker = new WebsiteChecker(Duration.ofSeconds(10))) {
+        try (WebsiteChecker checker = new WebsiteChecker(
+                Duration.ofSeconds(10),
+                new TlsCertificateChecker()
+        )) {
             server.start();
 
             String url = "http://127.0.0.1:" + server.getAddress().getPort();

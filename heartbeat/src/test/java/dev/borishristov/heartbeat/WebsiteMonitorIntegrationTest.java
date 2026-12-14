@@ -42,6 +42,7 @@ class WebsiteMonitorIntegrationTest {
                         200,
                         150L,
                         WebsiteStatus.UP,
+                        null,
                         null
                 )
         );

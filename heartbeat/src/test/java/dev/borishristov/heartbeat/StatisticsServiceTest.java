@@ -49,6 +49,7 @@ class StatisticsServiceTest {
                 responseTime == null ? null : 200,
                 responseTime,
                 status,
+                null,
                 null
         );
 

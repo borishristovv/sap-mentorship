@@ -23,7 +23,7 @@ class WebsiteMonitorTest {
         String url = "https://google.com";
 
         when(checker.check(url)).thenReturn(
-                new CheckResult(url, 200, 150L, WebsiteStatus.UP, null)
+                new CheckResult(url, 200, 100L, WebsiteStatus.UP, null, null)
         );
 
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -65,7 +65,7 @@ class WebsiteMonitorTest {
         String url = "https://example.com";
 
         when(checker.check(url)).thenReturn(
-                new CheckResult(url, 200, 100L, WebsiteStatus.UP, null)
+                new CheckResult(url, 200, 100L, WebsiteStatus.UP, null, null)
         );
 
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();

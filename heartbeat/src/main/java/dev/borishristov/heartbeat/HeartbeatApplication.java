@@ -6,7 +6,12 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.beans.factory.annotation.Value;
+
+import java.time.LocalDate;
 import java.util.Locale;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 import java.io.PrintStream;
 import java.net.URI;
@@ -157,6 +162,23 @@ public class HeartbeatApplication {
         } else {
             out.println("HTTP Status: " + result.httpStatus());
             out.println("Response Time: " + result.responseTimeMs() + " ms");
+        }
+
+        if (result.tlsExpiry() != null) {
+            long daysRemaining = ChronoUnit.DAYS.between(
+                    Instant.now().atZone(ZoneOffset.UTC).toLocalDate(),
+                    result.tlsExpiry().atZone(ZoneOffset.UTC).toLocalDate()
+            );
+
+            out.println("TLS Certificate Expires: " + result.tlsExpiry());
+            out.println("Days Remaining: " + daysRemaining);
+
+            out.println("TLS Status: " + TlsCertificateChecker.getExpiryStatus(
+                    result.tlsExpiry(),
+                    LocalDate.now(ZoneOffset.UTC)
+            ));
+        } else {
+            out.println("TLS Expiry: Unavailable or not applicable");
         }
     }
 

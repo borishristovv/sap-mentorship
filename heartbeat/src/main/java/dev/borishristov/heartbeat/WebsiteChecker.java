@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.stereotype.Component;
@@ -23,6 +24,7 @@ public class WebsiteChecker implements AutoCloseable {
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final Duration timeout;
+    private final TlsCertificateChecker tlsChecker;
 
 
     /**
@@ -32,13 +34,15 @@ public class WebsiteChecker implements AutoCloseable {
      * @throws IllegalArgumentException if the timeout is not positive
      */
     public WebsiteChecker(
-            @Value("${heartbeat.check.timeout:10s}") Duration timeout
+            @Value("${heartbeat.check.timeout:10s}") Duration timeout,
+            TlsCertificateChecker tlsChecker
     ) {
         if (timeout.isZero() || timeout.isNegative()) {
             throw new IllegalArgumentException("HTTP timeout must be positive");
         }
 
         this.timeout = timeout;
+        this.tlsChecker = tlsChecker;
     }
 
     /**
@@ -64,18 +68,28 @@ public class WebsiteChecker implements AutoCloseable {
             int httpStatus = response.statusCode();
             WebsiteStatus status = classify(httpStatus, durationInMs);
 
-            return new CheckResult(url, httpStatus, durationInMs, status, null);
+            Instant tlsExpiry = null;
+
+            if ("https".equalsIgnoreCase(URI.create(url).getScheme())) {
+                try {
+                    tlsExpiry = tlsChecker.getExpiryDate(url);
+                } catch (IOException e) {
+                    System.err.println("TLS certificate check failed for " + url + ": " + e.getMessage());
+                }
+            }
+
+            return new CheckResult(url, httpStatus, durationInMs, status, null, tlsExpiry);
 
         } catch (InterruptedException e) {
             // Restore the interrupted flag so callers can detect cancellation.
             Thread.currentThread().interrupt();
             return new CheckResult(
-                    url, null, null, WebsiteStatus.DOWN, e.toString()
+                    url, null, null, WebsiteStatus.DOWN, e.toString(), null
             );
 
         } catch (IOException | IllegalArgumentException e) {
             return new CheckResult(
-                    url, null, null, WebsiteStatus.DOWN, e.toString()
+                    url, null, null, WebsiteStatus.DOWN, e.toString(), null
             );
         }
     }

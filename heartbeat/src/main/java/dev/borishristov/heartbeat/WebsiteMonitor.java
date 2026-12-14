@@ -6,6 +6,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -13,6 +15,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.springframework.dao.DataAccessException;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 import java.io.PrintStream;
 import java.time.Duration;
@@ -152,6 +156,23 @@ public class WebsiteMonitor {
                     out.println("HTTP Status: " + result.httpStatus());
                     out.println("Response Time: "
                             + result.responseTimeMs() + " ms");
+                }
+
+                if (result.tlsExpiry() != null) {
+                    long daysRemaining = ChronoUnit.DAYS.between(
+                            Instant.now().atZone(ZoneOffset.UTC).toLocalDate(),
+                            result.tlsExpiry().atZone(ZoneOffset.UTC).toLocalDate()
+                    );
+
+                    out.println("TLS Certificate Expires: " + result.tlsExpiry());
+                    out.println("Days Remaining: " + daysRemaining);
+
+                    out.println("TLS Status: " + TlsCertificateChecker.getExpiryStatus(
+                            result.tlsExpiry(),
+                            LocalDate.now(ZoneOffset.UTC)
+                    ));
+                } else {
+                    out.println("TLS Expiry: Unavailable or not applicable");
                 }
 
                 out.println();
