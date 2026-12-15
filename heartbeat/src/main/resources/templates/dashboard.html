@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta http-equiv="refresh" content="30">
+    <meta charset="UTF-8">
+    <title>Heartbeat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        input, button {
+            padding: 8px;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Heartbeat</h1>
+<p>Website uptime monitoring dashboard</p>
+
+<h2>Add website</h2>
+
+<form action="/add" method="post">
+    <input type="url" name="url"
+           placeholder="https://example.com" required>
+    <button type="submit">Add</button>
+</form>
+
+<p class="error" th:if="${param.error != null}">
+    Invalid website URL.
+</p>
+
+<h2>Monitored websites</h2>
+
+<table>
+    <thead>
+    <tr>
+        <th>Website</th>
+        <th>Status</th>
+        <th>Uptime</th>
+        <th>Avg Response</th>
+        <th>TLS Expiry</th>
+        <th>TLS Status</th>
+        <th>Action</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="row : ${monitors}">
+        <td th:text="${row.url}"></td>
+        <td th:text="${row.status}"></td>
+
+        <td th:text="${#numbers.formatDecimal(row.uptime, 1, 1)} + '%'"></td>
+
+        <td th:text="${#numbers.formatDecimal(row.averageResponseTime, 1, 0)} + ' ms'"></td>
+
+        <td th:text="${row.tlsExpiry}"></td>
+        <td th:text="${row.tlsStatus}"></td>
+
+        <td>
+            <form action="/remove" method="post">
+                <input type="hidden" name="id"
+                       th:value="${row.id}">
+                <button type="submit">Remove</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+<p th:if="${#lists.isEmpty(monitors)}">
+    No monitored websites yet.
+</p>
+
+</body>
+</html>

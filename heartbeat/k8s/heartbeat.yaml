@@ -17,7 +17,22 @@ spec:
           image: ghcr.io/borishristovv/heartbeat:latest
           imagePullPolicy: Always
           args:
+            - "--spring.main.web-application-type=servlet"
             - "--heartbeat.monitor.enabled=true"
+          ports:
+            - containerPort: 8080
           env:
             - name: SPRING_MONGODB_URI
               value: "mongodb://mongodb:27017/heartbeat"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: heartbeat
+spec:
+  selector:
+    app: heartbeat
+  ports:
+    - port: 8080
+      targetPort: 8080
