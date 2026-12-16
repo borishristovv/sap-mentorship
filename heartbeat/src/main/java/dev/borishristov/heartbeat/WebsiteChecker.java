@@ -73,7 +73,7 @@ public class WebsiteChecker implements AutoCloseable {
             if ("https".equalsIgnoreCase(URI.create(url).getScheme())) {
                 try {
                     tlsExpiry = tlsChecker.getExpiryDate(url);
-                } catch (IOException e) {
+                } catch (IOException | IllegalArgumentException e) {
                     System.err.println("TLS certificate check failed for " + url + ": " + e.getMessage());
                 }
             }
